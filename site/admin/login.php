@@ -23,5 +23,6 @@ pagina_inizio('Accedi');
     <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn">Accedi</button>
   </form>
+  <p class="auth__link"><a href="password-dimenticata.php">Password dimenticata?</a></p>
 </div>
 <?php pagina_fine();

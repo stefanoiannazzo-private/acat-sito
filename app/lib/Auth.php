@@ -120,4 +120,54 @@ final class Auth
         db()->prepare('INSERT INTO log_modifiche (utente_id, utente, azione, tabella, record_id, dettagli, creato_il) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
             ->execute([$u['id'] ?? null, $u['email'] ?? null, $azione, $tabella, $id, is_array($dettagli) ? json_encode($dettagli, JSON_UNESCAPED_UNICODE) : $dettagli]);
     }
+
+    public const MINUTI_LINK = 60;
+
+    /**
+     * Password dimenticata: se l'email è di un utente attivo, crea un link monouso e lo invia.
+     * La risposta è la stessa in ogni caso, per non rivelare quali email sono registrate.
+     */
+    public static function chiediReimpostazione(string $email): void
+    {
+        $st = db()->prepare('SELECT id, email, nome FROM utenti_admin WHERE email = ? AND attivo = 1');
+        $st->execute([mb_strtolower(trim($email))]);
+        $u = $st->fetch();
+        if (!$u) return;
+        // al massimo 3 link all'ora per utente
+        $st = db()->prepare('SELECT COUNT(*) FROM reimpostazioni_password WHERE utente_id = ? AND creato_il > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
+        $st->execute([$u['id']]);
+        if ((int)$st->fetchColumn() >= 3) return;
+        $token = bin2hex(random_bytes(32));
+        db()->prepare('UPDATE reimpostazioni_password SET usato_il = UTC_TIMESTAMP() WHERE utente_id = ? AND usato_il IS NULL')->execute([$u['id']]);
+        db()->prepare('INSERT INTO reimpostazioni_password (utente_id, token_hash, scade_il, ip_hash, creato_il) VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL ' . self::MINUTI_LINK . ' MINUTE, ?, UTC_TIMESTAMP())')
+            ->execute([$u['id'], hash('sha256', $token), client_ip_hash()]);
+        $link = EmailPreventivo::sitoUrl() . '/admin/reimposta.php?t=' . $token;
+        $testo = 'Ciao ' . $u['nome'] . ",\nabbiamo ricevuto una richiesta per reimpostare la password del pannello ACAT Servizi.\n\n"
+            . 'Il link vale ' . self::MINUTI_LINK . " minuti e si può usare una sola volta.\nSe non sei stato tu, ignora questa email: la password attuale resta valida.";
+        $m = EmailPreventivo::avvisoScadenza('Reimposta la password del pannello', $testo, $link, 'Scegli una nuova password', true);
+        $m['html'] = str_replace('>Scadenzario polizze<', '>Accesso al pannello<', $m['html']);
+        $err = Mailer::invia($u['email'], $m['oggetto'], $m['html'], $m['testo']);
+        Mailer::registra(null, null, 'reimposta_password', $u['email'], $m['oggetto'], $err, null);
+    }
+
+    /** Utente del link di reimpostazione, se il link è valido (non usato e non scaduto) */
+    public static function utenteDaLink(string $token): ?array
+    {
+        if (!preg_match('/^[0-9a-f]{64}$/', $token)) return null;
+        $st = db()->prepare('SELECT r.id AS reimp_id, u.id, u.email, u.nome FROM reimpostazioni_password r JOIN utenti_admin u ON u.id = r.utente_id
+            WHERE r.token_hash = ? AND r.usato_il IS NULL AND r.scade_il > UTC_TIMESTAMP() AND u.attivo = 1');
+        $st->execute([hash('sha256', $token)]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Salva la nuova password e chiude il link (e ogni altro link aperto dello stesso utente) */
+    public static function reimposta(array $u, string $password): void
+    {
+        db()->prepare('UPDATE utenti_admin SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $u['id']]);
+        db()->prepare('UPDATE reimpostazioni_password SET usato_il = UTC_TIMESTAMP() WHERE utente_id = ? AND usato_il IS NULL')->execute([$u['id']]);
+        db()->prepare('DELETE FROM tentativi_accesso WHERE ip_hash = ?')->execute([client_ip_hash()]);
+        db()->prepare('INSERT INTO log_modifiche (utente_id, utente, azione, tabella, record_id, dettagli, creato_il) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+            ->execute([$u['id'], $u['email'], 'modifica', 'utenti_admin', $u['id'], 'password reimpostata con il link via email']);
+    }
 }
+

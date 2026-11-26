@@ -351,3 +351,27 @@ document.addEventListener('click', (e) => {
   tbody.append(nuova);
   nuova.querySelector('input')?.focus();
 });
+
+/* occhiolino nei campi password: mostra / nasconde quello che si sta scrivendo */
+document.addEventListener('DOMContentLoaded', () => {
+  const occhio = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const barrato = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+  document.querySelectorAll('input[type="password"]').forEach((f) => {
+    const box = document.createElement('span');
+    box.className = 'pw';
+    f.parentNode.insertBefore(box, f);
+    box.append(f);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pw__occhio'; b.innerHTML = occhio;
+    b.setAttribute('aria-label', 'Mostra la password'); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      const vedi = f.type === 'password';
+      f.type = vedi ? 'text' : 'password';
+      b.innerHTML = vedi ? barrato : occhio;
+      b.setAttribute('aria-label', vedi ? 'Nascondi la password' : 'Mostra la password');
+      b.setAttribute('aria-pressed', String(vedi));
+      f.focus();
+    });
+    box.append(b);
+  });
+});

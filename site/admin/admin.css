@@ -267,3 +267,12 @@ label small, .field small, .campo small, .hint { color: var(--ink); }
 .domanda--nuova { border-style: dashed; background: #f9fbfd; }
 .domanda__azioni { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .table--risposte input:not([type="checkbox"]) { width: 100%; }
+
+/* campo password con l'occhiolino */
+.pw { position: relative; display: block; }
+.pw input { width: 100%; padding-right: 48px; }
+.pw__occhio { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center;
+  background: none; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.pw__occhio:hover { color: var(--ink); background: #eef2f7; }
+.pw__occhio:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.auth__link { margin-top: 16px; text-align: center; }
