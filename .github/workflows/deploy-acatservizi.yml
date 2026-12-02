@@ -1,13 +1,13 @@
-name: Pubblica il sito vetrina su hservizi.it
+name: Pubblica il sito vetrina su acatservizi.it
 
 # Solo il sito statico (site-statico/): niente preventivatore, pannello o database.
-# Credenziali nei Secrets del repository: HS_FTP_SERVER, HS_FTP_USERNAME, HS_FTP_PASSWORD
-# Variabili (facoltative): HS_FTP_DIR (cartella del sito, es. /www.hservizi.it/), HS_FTP_PROTOCOL (ftps/ftp), HS_EMAIL (chi riceve il modulo Contatti)
+# Credenziali nei Secrets del repository: VETRINA_FTP_SERVER, VETRINA_FTP_USERNAME, VETRINA_FTP_PASSWORD
+# Variabili (facoltative): VETRINA_FTP_DIR (cartella del sito, es. /www.acatservizi.it/), VETRINA_FTP_PROTOCOL (ftps/ftp), VETRINA_EMAIL (chi riceve il modulo Contatti)
 
 on:
   push:
     branches: [main]
-    paths: ["site-statico/**", ".github/workflows/deploy-hservizi.yml"]
+    paths: ["site-statico/**", ".github/workflows/deploy-acatservizi.yml"]
   workflow_dispatch:
     inputs:
       svuota:
@@ -16,7 +16,7 @@ on:
         default: false
 
 concurrency:
-  group: deploy-hservizi
+  group: deploy-acatservizi
   cancel-in-progress: false
 
 jobs:
@@ -31,10 +31,10 @@ jobs:
       - name: Controlla che le credenziali FTP ci siano
         id: check
         env:
-          FTP_SERVER: ${{ secrets.HS_FTP_SERVER }}
+          FTP_SERVER: ${{ secrets.VETRINA_FTP_SERVER }}
         run: |
           if [ -z "$FTP_SERVER" ]; then
-            echo "Credenziali FTP di hservizi.it non ancora impostate: nessuna pubblicazione."
+            echo "Credenziali FTP di acatservizi.it non ancora impostate: nessuna pubblicazione."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -43,27 +43,27 @@ jobs:
       - name: Indirizzo che riceve il modulo Contatti
         if: steps.check.outputs.ready == 'true'
         env:
-          HS_EMAIL: ${{ vars.HS_EMAIL }}
+          VETRINA_EMAIL: ${{ vars.VETRINA_EMAIL }}
         run: |
-          if [ -n "$HS_EMAIL" ]; then
-            php -r '$e = getenv("HS_EMAIL"); if (!filter_var($e, FILTER_VALIDATE_EMAIL)) { fwrite(STDERR, "HS_EMAIL non valida\n"); exit(1); }
+          if [ -n "$VETRINA_EMAIL" ]; then
+            php -r '$e = getenv("VETRINA_EMAIL"); if (!filter_var($e, FILTER_VALIDATE_EMAIL)) { fwrite(STDERR, "VETRINA_EMAIL non valida\n"); exit(1); }
               $f = "site-statico/preventivo.php"; $t = file_get_contents($f);
               $t = preg_replace("/const DESTINATARIO = \x27\x27;/", "const DESTINATARIO = " . var_export($e, true) . ";", $t, 1);
               file_put_contents($f, $t);'
             php -l site-statico/preventivo.php > /dev/null
             grep -q "const DESTINATARIO = ''" site-statico/preventivo.php && { echo "DESTINATARIO non impostato"; exit 1; } || true
           else
-            echo "HS_EMAIL non impostata: il modulo Contatti risponderà che non è ancora configurato."
+            echo "VETRINA_EMAIL non impostata: il modulo Contatti risponderà che non è ancora configurato."
           fi
 
       - name: Carica site-statico/ via FTP
         if: steps.check.outputs.ready == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.HS_FTP_SERVER }}
-          username: ${{ secrets.HS_FTP_USERNAME }}
-          password: ${{ secrets.HS_FTP_PASSWORD }}
-          protocol: ${{ vars.HS_FTP_PROTOCOL || 'ftps' }}
+          server: ${{ secrets.VETRINA_FTP_SERVER }}
+          username: ${{ secrets.VETRINA_FTP_USERNAME }}
+          password: ${{ secrets.VETRINA_FTP_PASSWORD }}
+          protocol: ${{ vars.VETRINA_FTP_PROTOCOL || 'ftps' }}
           local-dir: ./site-statico/
-          server-dir: ${{ vars.HS_FTP_DIR || '/' }}
+          server-dir: ${{ vars.VETRINA_FTP_DIR || '/' }}
           dangerous-clean-slate: ${{ inputs.svuota == true }}
