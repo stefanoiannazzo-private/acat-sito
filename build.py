@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Genera le 4 pagine del sito ACAT Servizi da parti condivise (testa, nav, footer)."""
 from PIL import Image
+STATICO = __import__('os').environ.get('ACAT_STATICO') == '1'  # versione solo vetrina (senza preventivatore né gestionale)
+MENU_PREVENTIVI = None  # impostato dopo li_ic
 import os, html, re
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -91,6 +93,9 @@ WIKI = {
 }
 
 
+MENU_PREVENTIVI = (f'<a href="preventivo-rc-auto.html">{li_ic("calendar-check")}<b>Calcola la RC online</b><span>Stima in un minuto</span></a>\n'
+                   f'              <a href="preventivo-polizze.html">{li_ic("calendar-check")}<b>Preventivo vita e casa</b><span>Stima con poche domande</span></a>')
+
 def wk(fid, alt, sizes="(max-width: 1023px) 100vw, 50vw", lazy=True, pos=None, cls="frame__img", extra=""):
     base, w, h, ws = WIKI[fid]
     srcs = ", ".join(f"assets/img/{base}{'' if x == 1280 else '-' + str(x)}.webp {x}w" for x in ws)
@@ -179,8 +184,7 @@ def nav(current):
               <a href="assicurazione-auto-moto.html">{li_ic("car-front")}<b>Auto e moto</b><span>RC, furto, incendio, cristalli</span></a>
               <a href="assicurazione-casa-famiglia.html">{li_ic("house")}<b>Casa e famiglia</b><span>Abitazione e responsabilità civile</span></a>
               <a href="assicurazione-vita-impresa.html">{li_ic("heart-handshake")}<b>Vita e impresa</b><span>Risparmio, infortuni, attività</span></a>
-              <a href="preventivo-rc-auto.html">{li_ic("calendar-check")}<b>Calcola la RC online</b><span>Stima in un minuto</span></a>
-              <a href="preventivo-polizze.html">{li_ic("calendar-check")}<b>Preventivo vita e casa</b><span>Stima con poche domande</span></a>
+              {"" if STATICO else MENU_PREVENTIVI}
             </div>
             <div class="menu-col span-3">
               <p class="t-label">Pratiche auto</p>
@@ -884,7 +888,7 @@ def svc_page(c):
         for o in SVC if o["slug"] != c["slug"])
     body = hero(c["h1"], c["lead"],
                 u(hp, ha, sizes="100vw", lazy=False, pos=hpos),
-                (f'<a class="btn btn--secondary" href="preventivo-rc-auto.html">Calcola la stima online</a>' if c["slug"] == "assicurazione-auto-moto" else f'<a class="btn btn--secondary" href="preventivo-polizze.html">Calcola la stima online</a>' if c["slug"] in ("assicurazione-casa-famiglia", "assicurazione-vita-impresa") else f'<a class="btn btn--secondary" href="{TEL}">Chiama il {PHONE}</a>'), float_card=False, kicker=c["group"])
+                (f'<a class="btn btn--secondary" href="{TEL}">Chiama il {PHONE}</a>' if STATICO else f'<a class="btn btn--secondary" href="preventivo-rc-auto.html">Calcola la stima online</a>' if c["slug"] == "assicurazione-auto-moto" else f'<a class="btn btn--secondary" href="preventivo-polizze.html">Calcola la stima online</a>' if c["slug"] in ("assicurazione-casa-famiglia", "assicurazione-vita-impresa") else f'<a class="btn btn--secondary" href="{TEL}">Chiama il {PHONE}</a>'), float_card=False, kicker=c["group"])
     body += f'''
   <section class="section svc-sec" id="what" aria-labelledby="what-h">
     <div class="wrap grid grid--top">
