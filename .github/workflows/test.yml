@@ -1,0 +1,20 @@
+name: Test
+
+# Controlli a ogni modifica, senza pubblicare nulla
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo della sintassi PHP
+        run: find site site-statico -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Test del motore di calcolo
+        run: |
+          composer install --no-dev --no-interaction --no-progress --quiet --optimize-autoloader -d site/app
+          composer install --no-interaction --no-progress --quiet
+          vendor/bin/phpunit --bootstrap site/app/bootstrap.php tests

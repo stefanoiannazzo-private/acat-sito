@@ -4,12 +4,12 @@
 #   DB_HOST, DB_NAME, DB_USER, DB_PASS       database MySQL del preventivatore (scritti in site/app/config.php, mai nel repository)
 #   SMTP_USER, SMTP_PASS                     facoltativi: casella del dominio che invia le email (smtps.aruba.it, porta 465)
 # Variabili facoltative: FTP_DIR (cartella del sito sul server), FTP_PROTOCOL ("ftps" o "ftp")
-name: Pubblica sul server
+name: Gestionale completo (pubblicazione solo manuale)
 
+# Versione completa (sito + preventivatore + pannello) in site/.
+# Non è più legata a nessun dominio: non parte da sola. Per pubblicarla su un hosting
+# servono i Secrets FTP_*, DB_*, SMTP_* di quell'hosting e un avvio manuale da Actions.
 on:
-  push:
-    branches: [main]
-    paths: ["site/**", "tests/**", "composer.json", "phpunit.xml", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 concurrency:
